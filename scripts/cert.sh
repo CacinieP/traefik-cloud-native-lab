@@ -30,4 +30,4 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 14 -sha256 \
 }
 mv "$tmp/shop.key" shop.key
 mv "$tmp/shop.crt" shop.crt
-echo '已生成本地证书 .lab/tls/shop.crt（14 天）。若网关已运行，请执行 docker compose restart traefik。'
+echo '已生成本地证书 .lab/tls/shop.crt（14 天）。执行 make up 时网关会加载新证书。'

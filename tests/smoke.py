@@ -68,7 +68,7 @@ def common(port, compose):
     body = backend(port, "/api/orders?id=42", "blue", rewritten="/orders?id=42")
     if compose:
         check("X-Forwarded-Prefix: /api" in body, "StripPrefix 未转发原始前缀")
-    backend(port, "/api/orders", "green", preview="green", rewritten="/orders")
+    eventually(lambda: backend(port, "/api/orders", "green", preview="green", rewritten="/orders"), timeout=8)
     backend(port, "/api/orders", "blue", preview="Green", rewritten="/orders")
     print("✓ 默认后端、路径改写、查询参数、响应头、预览与大小写")
     for host, path in [("other.localhost", "/api/orders"), (HOST, "/apiary"),
@@ -112,7 +112,7 @@ def compose_only():
 
 
 def metrics():
-    backend(18080, "/api/orders", "green", preview="green", rewritten="/orders")
+    eventually(lambda: backend(18080, "/api/orders", "green", preview="green", rewritten="/orders"))
 
     def query(expr):
         url = "/api/v1/query?" + urlencode({"query": expr})

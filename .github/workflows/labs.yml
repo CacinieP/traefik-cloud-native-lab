@@ -33,6 +33,15 @@ jobs:
           make metrics-test
           make drill
           make logs
+      - name: Check HTTPS again after a live route change
+        run: |
+          cp labs/challenge/catalog-file.yaml labs/compose/dynamic/catalog.yaml
+          make sync
+          curl -fsS --noproxy '*' --retry 8 --retry-delay 1 --retry-all-errors \
+            --cacert .lab/tls/shop.crt --resolve shop.localhost:18443:127.0.0.1 \
+            -H 'X-Team: qa' 'https://shop.localhost:18443/catalog?p=7' | grep -F 'GET /inventory?p=7 HTTP/'
+          python3 tests/challenge.py 18080
+          make test
       - if: failure()
         run: scripts/compose.sh --profile metrics logs --tail 60
       - if: always()
@@ -85,6 +94,15 @@ jobs:
           make k8s-up
           make k8s-test
           make k8s-drill
+      - name: Validate the Gateway API challenge solution
+        run: |
+          kubectl --kubeconfig .lab/kubeconfig create -f labs/challenge/catalog-route.yaml
+          scripts/kubernetes.sh forward > .lab/forward.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --noproxy '*' --retry 15 --retry-delay 1 --retry-all-errors \
+            -H 'Host: shop.localhost' -H 'X-Team: qa' 'http://127.0.0.1:18090/catalog?p=7' | grep -F 'GET /inventory?p=7 HTTP/'
+          python3 tests/challenge.py 18090
       - if: failure()
         run: |
           make k8s-status || true

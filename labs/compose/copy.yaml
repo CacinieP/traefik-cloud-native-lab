@@ -16,16 +16,24 @@ services:
       - -ec
       - |
         tar -xf - -C /tmp
-        mkdir -p /cfg/dynamic
-        cp /tmp/labs/compose/traefik.yaml /cfg/
-        for f in /tmp/labs/compose/dynamic/*.yaml; do
-          cp "$$f" /cfg/incoming
-          mv /cfg/incoming "/cfg/dynamic/$${f##*/}"
+        # 先在同一个卷中备好证书及权限，再以重命名方式发布。
+        # 修改动态配置会触发重载，届时两个文件都必须已就绪。
+        for name in shop.key shop.crt; do
+          if ! cmp -s "/tmp/.lab/tls/$$name" "/certs/$$name"; then
+            install -m 600 -o 65532 -g 65532 "/tmp/.lab/tls/$$name" /certs/.incoming
+            mv /certs/.incoming "/certs/$$name"
+          fi
         done
-        cp /tmp/.lab/tls/shop.* /certs/
-        chmod 600 /certs/shop.*
-        chown -R 65532:65532 /certs
-        cp /tmp/labs/metrics/prometheus.yaml /prom/prometheus.yml
+        install -m 644 /tmp/labs/compose/traefik.yaml /cfg/traefik.yaml
+        install -m 644 /tmp/labs/metrics/prometheus.yaml /prom/prometheus.yml
+        mkdir -p /cfg/dynamic
+        for f in /tmp/labs/compose/dynamic/*.yaml; do
+          target="/cfg/dynamic/$${f##*/}"
+          if ! cmp -s "$$f" "$$target"; then
+            install -m 644 "$$f" /cfg/incoming
+            mv /cfg/incoming "$$target"
+          fi
+        done
   traefik:
     user: "65532:65532"
     volumes: !override

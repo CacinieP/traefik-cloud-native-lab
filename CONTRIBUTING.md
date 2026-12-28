@@ -31,7 +31,7 @@ make k8s-drill
 make k8s-down
 ```
 
-[CI](.github/workflows/labs.yml) 分别运行 bind 与 copy 两种 Compose 模式、独立的 Docker 服务发现实验、kind 上的 Gateway API 验证。不要把需要读取 Docker 套接字的选修实验放入普通启动流程。在 Linux 上复现时请使用独立、可丢弃的实验环境。
+[CI](.github/workflows/labs.yml) 分别运行 bind 与 copy 两种 Compose 模式、独立的 Docker 服务发现实验、kind 上的 Gateway API 验证，并检查第 07 节的两份参考答案和动态更新后的 HTTPS 访问。不要把需要读取 Docker 套接字的选修实验放入普通启动流程。在 Linux 上复现时请使用独立、可丢弃的实验环境。
 
 ## 让代码和教材一起更新
 

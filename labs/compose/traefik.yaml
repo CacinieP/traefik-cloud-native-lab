@@ -15,6 +15,7 @@ entryPoints:
     address: ":8080"
 
 providers:
+  providersThrottleDuration: 300ms
   file:
     directory: /etc/traefik/dynamic
     watch: true

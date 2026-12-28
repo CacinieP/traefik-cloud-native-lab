@@ -3,7 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${MODE:-bind}
 if [[ -z ${MODE:-} && $(uname -s) == Darwin ]]; then mode=copy; fi
-export LAB_UID=$(id -u) LAB_GID=$(id -g)
+LAB_UID=$(id -u)
+LAB_GID=$(id -g)
+export LAB_UID LAB_GID
 dc=(docker compose -f compose.yaml)
 case "$mode" in
   copy) dc+=(-f labs/compose/copy.yaml) ;;
@@ -26,6 +28,9 @@ case ${1:-} in
   up|metrics)
     echo "Compose 文件模式：$mode"
     sync_config
+    # 证书续期或启动配置改变时，让 Compose 重建网关并重新加载。
+    LAB_STARTUP_ID=$(cat .lab/tls/shop.crt labs/compose/traefik.yaml | openssl dgst -sha256 | awk '{print $NF}')
+    export LAB_STARTUP_ID
     if [[ $1 == metrics ]]; then dc+=(--profile metrics); fi
     "${dc[@]}" up -d --wait --wait-timeout 90
     ;;

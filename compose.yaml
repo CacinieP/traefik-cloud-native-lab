@@ -20,6 +20,8 @@ services:
   traefik:
     image: traefik:v3.8.3
     user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    labels:
+      lab.startup-id: "${LAB_STARTUP_ID:-initial}"
     depends_on: [blue, green]
     read_only: true
     cap_drop: [ALL]
