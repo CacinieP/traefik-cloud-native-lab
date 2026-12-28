@@ -1,0 +1,33 @@
+# Chart 43.4.0。只开 Gateway API，Gateway 留给下面的业务清单创建。
+image:
+  tag: v3.8.3
+providers:
+  kubernetesGateway:
+    enabled: true
+    gatewayClass: traefik
+    statusAddress:
+      service:
+        enabled: false
+  kubernetesIngress:
+    enabled: false
+  kubernetesCRD:
+    enabled: false
+gatewayClass:
+  enabled: true
+  name: traefik
+gateway:
+  enabled: false
+ingressClass:
+  enabled: false
+api:
+  dashboard: false
+service:
+  spec:
+    type: ClusterIP
+accessLog:
+  enabled: true
+  format: json
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+  aliasHeadersStrategy: reject

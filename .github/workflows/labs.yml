@@ -1,0 +1,94 @@
+name: Labs
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    name: Compose · ${{ matrix.mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [bind, copy]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check files and route simulator
+        run: make check
+      - name: Verify HTTP, HTTPS, metrics and recovery
+        run: |
+          make up
+          make test
+          make metrics
+          make metrics-test
+          make drill
+          make logs
+      - if: failure()
+        run: scripts/compose.sh --profile metrics logs --tail 60
+      - if: always()
+        run: make down
+
+  discovery:
+    name: Docker provider · 1 → 2 replicas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      COMPOSE_FILE: labs/discovery/compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test discovery on a disposable hosted runner
+        run: |
+          docker compose up -d --wait
+          python3 tests/discovery.py 1
+          docker compose up -d --wait --scale echo=2
+          python3 tests/discovery.py 2
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down
+
+  gateway:
+    name: kind · Gateway API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pin and verify kind, kubectl and Helm
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p lab-bin
+          curl -fsSL --retry 3 https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64 -o lab-bin/kind
+          curl -fsSL --retry 3 https://dl.k8s.io/release/v1.35.8/bin/linux/amd64/kubectl -o lab-bin/kubectl
+          curl -fsSL --retry 3 https://get.helm.sh/helm-v3.22.2-linux-amd64.tar.gz -o helm.tar.gz
+          echo 'aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  lab-bin/kind' | sha256sum -c -
+          echo '874d5e72dbb819f43cff16bcd1e4f8bac5b7f2361fe1e55049b0a6c676fb0cbf  lab-bin/kubectl' | sha256sum -c -
+          echo 'ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd  helm.tar.gz' | sha256sum -c -
+          tar -xzf helm.tar.gz -C lab-bin --strip-components=1 linux-amd64/helm
+          chmod +x lab-bin/*
+          echo "$RUNNER_TEMP/lab-bin" >> "$GITHUB_PATH"
+      - name: Install gateway, test data plane and diagnose a missing reference
+        run: |
+          make k8s-up
+          make k8s-test
+          make k8s-drill
+      - if: failure()
+        run: |
+          make k8s-status || true
+          kubectl --kubeconfig .lab/kubeconfig -n edge-lab get events --sort-by=.lastTimestamp || true
+          kubectl --kubeconfig .lab/kubeconfig -n edge-lab logs deploy/traefik --tail 50 || true
+      - if: always()
+        run: make k8s-down

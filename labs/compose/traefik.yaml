@@ -1,0 +1,36 @@
+# 启动配置。修改这里后重启 Traefik。
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+  aliasHeadersStrategy: reject
+
+entryPoints:
+  web:
+    address: ":8000"
+  websecure:
+    address: ":8443"
+    http:
+      tls: {}
+  admin:
+    address: ":8080"
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+api:
+  dashboard: true
+ping:
+  entryPoint: admin
+metrics:
+  prometheus:
+    entryPoint: admin
+    addRoutersLabels: true
+accessLog:
+  format: json
+  fields:
+    headers:
+      defaultMode: drop
+log:
+  level: INFO

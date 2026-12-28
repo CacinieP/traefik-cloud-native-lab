@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>请求会去哪里？ · Traefik 云原生实验室</title>
+<style>
+  :root {
+    --paper:#f3f5f8; --ink:#13223a; --muted:#54657c; --line:#dce2eb;
+    --blue:#234fd7; --green:#067455; --red:#b23e2c;
+    --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:var(--paper);
+  }
+  * {box-sizing:border-box}
+  body,h1,h2,p,pre,ol,fieldset {margin:0}
+  body {min-height:100dvh; font-size:1rem; line-height:1.6}
+  button,select,input {font:inherit; color:inherit}
+  button,select,label {cursor:pointer}
+  button {background:white; border:1px solid var(--line)}
+  button:focus-visible,select:focus-visible,input:focus-visible + span {outline:3px solid #4589ff; outline-offset:3px}
+  svg {display:block; flex:none}
+  code,.mono {font-family:var(--mono)}
+  [hidden] {display:none!important}
+  header {border-bottom:1px solid var(--line); background:white}
+  .wrap {width:min(71rem,92%); margin-inline:auto}
+  .bar,.identity,.pair,.pill,.cmd-head,.status-line {display:flex; align-items:center}
+  .bar,.pair,.cmd-head {justify-content:space-between; gap:1rem}
+  .bar {min-height:4.25rem}
+  .identity {gap:.65rem; font-size:1.04rem; font-weight:750; letter-spacing:-.01em}
+  .identity small {font:500 .77rem var(--mono); color:var(--muted); padding-left:.85rem; border-left:1px solid var(--line)}
+  .pill {font-size:.8rem; color:var(--muted); gap:.5rem}
+  .pill::before {content:""; width:.46rem; height:.46rem; background:#687e99; border-radius:50%}
+  .intro {padding-block:2.1rem 1.5rem; flex-wrap:wrap; align-items:flex-end}
+  h1 {font-size:clamp(1.72rem,1.35rem + 1.45vw,2.65rem); letter-spacing:-.04em; line-height:1.3; font-weight:780}
+  .intro p {color:var(--muted); font-size:.94rem; margin-top:.36rem}
+  fieldset {padding:0; border:0; min-width:0}
+  .tabs {display:flex; padding:.21rem; background:#e5eaf2; border-radius:.72rem; gap:.14rem; min-width:0}
+  .tabs label {position:relative; flex:1; min-width:0}
+  .tabs input {position:absolute; opacity:0; width:1px; height:1px}
+  .tabs span {display:block; border-radius:.52rem; text-align:center; font-size:.85rem; font-weight:600; padding:.51rem .75rem; color:#475a73; white-space:nowrap}
+  .tabs label:hover span {color:var(--blue)}
+  .tabs input:checked+span {background:#fff; color:var(--blue); box-shadow:0 1px 4px #1629451a}
+  .mode {width:min(100%,19.4rem)}
+  .presets {display:flex; gap:.55rem; align-items:center; flex-wrap:wrap; margin-bottom:1.1rem}
+  .presets button {font-size:.84rem; border-radius:2rem; line-height:1; padding:.64rem 1rem; font-weight:550}
+  .presets button:hover {border-color:#7893df}
+  .presets button[aria-pressed=true] {color:#fff; background:var(--blue); border-color:var(--blue)}
+  .layout {display:grid; grid-template-columns:minmax(17.5rem, .83fr) minmax(0,1.85fr); gap:1.1rem}
+  .panel {background:white; border:1px solid var(--line); box-shadow:0 2px 4px #102a4b03; border-radius:1.05rem; min-width:0; padding:1.45rem}
+  .hrow {display:flex; align-items:center; gap:.56rem}
+  .num {font:600 .77rem var(--mono); color:var(--blue); background:#ebeffd; line-height:1; padding:.33rem .4rem; border-radius:.35rem}
+  h2 {font-size:1.04rem; letter-spacing:-.02em; font-weight:700}
+  .fields {display:grid; gap:.92rem; margin-top:1.06rem}
+  .caption {display:block; margin-bottom:.32rem; color:var(--muted); font-size:.81rem; font-weight:600}
+  .field {display:flex; align-items:center; border:1px solid #cdd6e1; border-radius:.62rem; padding:0 .65rem; min-height:2.75rem; gap:.42rem}
+  select {width:100%; min-width:0; border:0; background:white; font:500 .88rem var(--mono); padding:.53rem 0}
+  .method {font:700 .72rem var(--mono); color:var(--green); padding-right:.5rem; border-right:1px solid var(--line)}
+  .fields .tabs {background:#f0f3f7}
+  .fields .tabs span {padding-inline:.3rem}
+  .hint {color:var(--muted); font-size:.85rem}
+  #result {--tone:var(--green); --pale:#e6f6ef; container-type:inline-size; display:flex; flex-direction:column}
+  #result[data-tone=blue] {--tone:var(--blue); --pale:#ebeffe}
+  #result[data-tone=red] {--tone:var(--red); --pale:#fff0ea}
+  .status-line {gap:.45rem; flex-wrap:wrap}
+  #status {color:var(--tone); background:var(--pale); font:650 .8rem var(--mono); padding:.28rem .56rem; border-radius:.45rem}
+  .route {margin-block:1.1rem 1.25rem; background-color:#f8fafc; background-image:radial-gradient(#dbe3ee 1px,transparent 1px); background-size:13px 13px; border-radius:.78rem; border:1px solid #e2e8f1; padding:1.6rem .5rem}
+  .steps {display:grid; list-style:none; padding:0; grid-template-columns:repeat(4,minmax(0,1fr))}
+  .step {min-width:0; display:flex; flex-direction:column; position:relative; align-items:center; gap:.12rem}
+  .step:not(:first-child)::before {content:""; position:absolute; left:calc(-50% + 1.57rem); top:1.52rem; width:calc(100% - 3.14rem); height:2px; background:#8ea8de}
+  .step:not(:first-child)::after {content:""; position:absolute; left:calc(50% - 2.04rem); top:1.32rem; width:.4rem; height:.4rem; border-top:2px solid #8ea8de; border-right:2px solid #8ea8de; transform:rotate(45deg)}
+  .icon {display:grid; place-content:center; background:#fff; width:3.1rem; height:3.1rem; border:1px solid #c6d5fa; border-radius:.86rem; color:var(--blue); margin-bottom:.54rem; box-shadow:0 3px 7px #13295f0a}
+  .step:last-child .icon,.step.fail .icon {color:white; background:var(--tone); border-color:var(--tone)}
+  .steps .step.off .icon {color:#8593a5; background:#f1f4f8; border-color:#d4dbe5}
+  .step.off::before {background:transparent; border-top:2px dashed #c5cfdf}
+  .steps .step.off::after {border-color:#c5cfdf}
+  .step small {font-size:.77rem; color:var(--muted)}
+  .step b {font:650 .83rem var(--mono); text-align:center; overflow-wrap:anywhere}
+  .step:last-child b,.step.fail b {color:var(--tone)}
+  .steps .off b {color:#62738a}
+  #summary {font-size:1.25rem; font-weight:750; letter-spacing:-.02em; color:var(--tone); line-height:1.4}
+  #reason {text-wrap:pretty; font-size:.925rem; margin:.45rem 0 1rem; color:#3e5069; overflow-wrap:anywhere}
+  .evidence {margin-top:auto; padding-top:.87rem; border-top:1px solid var(--line); display:flex; gap:.7rem 2rem; flex-wrap:wrap}
+  .evidence div {display:grid; gap:.1rem}
+  .evidence small {font-size:.78rem; color:var(--muted)}
+  .evidence code {font-size:.86rem; font-weight:600; overflow-wrap:anywhere}
+  .terminal {background:#102036; border-radius:1rem; color:white; padding:1.2rem 1.5rem; margin-block:1.1rem .9rem}
+  .terminal .num {color:#aec8ff; background:#243b5a}
+  .terminal h2 {font-size:1rem}
+  .terminal span.hint {color:#b0c0d7; font-size:.8rem}
+  .cmd-head {flex-wrap:wrap; gap:.6rem}
+  .cmd-head .hrow {flex-wrap:wrap}
+  #copy {border-radius:.5rem; font-size:.82rem; padding:.4rem .8rem; color:#eef5ff; background:#223752; border-color:#3a5373; display:flex; align-items:center; gap:.44rem}
+  #copy:hover {background:#304d74}
+  pre {font:400 .86rem/1.72 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; margin:.9rem 0 .12rem; color:#d7e7ff}
+  footer {padding-bottom:1.6rem; font-size:.8rem; color:var(--muted)}
+  .sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  @container (max-width:33rem) {
+    .route {padding:1rem}
+    .steps {grid-template-columns:1fr; gap:.8rem}
+    .step {display:grid; grid-template-columns:2.1rem minmax(0,1fr) minmax(0,1.35fr); gap:.56rem}
+    .step .icon {width:2.1rem; height:2.1rem; margin:0; border-radius:.55rem}
+    .icon svg {width:1.15rem; height:1.15rem}
+    .step:not(:first-child)::before {top:-.8rem; left:1rem; width:2px; height:.8rem}
+    .step:not(:first-child)::after {display:none}
+    .step b {text-align:right}
+  }
+  @media(max-width:54rem) {
+    .layout {grid-template-columns:1fr}
+    .fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .intro {padding-block:1.55rem 1.1rem}
+  }
+  @media(max-width:39rem) {
+    .identity small,.pill::before {display:none}
+    .pill {font-size:.73rem}
+    .bar {min-height:3.7rem}
+    .bar,.pair {gap:.65rem}
+    .mode {width:100%}
+    .presets {gap:.42rem}
+    .presets button {padding:.63rem .76rem}
+    .panel,.terminal {padding:1.08rem}
+    .fields {grid-template-columns:1fr}
+    .cmd-head .hrow {max-width:65%}
+    select {font-size:1rem}
+    #status {font-size:.73rem}
+    .terminal span.hint {width:100%}
+    .step small {font-size:.72rem}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar wrap">
+    <div class="identity">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#234fd7"/>
+        <path d="M8 16h4c5 0 4-8 10-8M12 16c5 0 4 8 10 8" stroke="white" stroke-width="2.2" fill="none"/>
+        <circle cx="8" cy="16" r="2.6" fill="white"/><circle cx="23" cy="8" r="2.6" fill="white"/><circle cx="23" cy="24" r="2.6" fill="#81efbb"/>
+      </svg>
+      Traefik Lab <small>Cloud Native</small>
+    </div>
+    <span class="pill">离线推演 · 不发送请求</span>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro pair">
+    <div>
+      <h1>这次请求会去哪里？</h1>
+      <p>改动请求条件，观察匹配过程，再用终端验证。</p>
+    </div>
+    <fieldset class="tabs mode">
+      <legend class="sr">实验环境</legend>
+      <label><input type="radio" name="mode" value="compose" checked><span>Docker Compose</span></label>
+      <label><input type="radio" name="mode" value="k8s"><span>Gateway API</span></label>
+    </fieldset>
+  </div>
+  <div class="presets" role="group" aria-label="选择场景">
+    <button data-preset="basic">普通订单</button>
+    <button data-preset="preview">版本预览</button>
+    <button data-preset="boundary">路径边界</button>
+    <button data-preset="split">灰度分流</button>
+    <button data-preset="other">域名不符</button>
+    <button data-preset="limit">连续请求</button>
+  </div>
+  <div class="layout">
+    <section class="panel">
+      <div class="hrow"><span class="num">01</span><h2>构造请求</h2></div>
+      <div class="fields">
+        <label><span class="caption">主机名 · Host</span>
+          <span class="field"><select id="host">
+            <option>shop.localhost</option><option>other.localhost</option>
+          </select></span>
+        </label>
+        <label><span class="caption">请求路径 · Path</span>
+          <span class="field"><span class="method">GET</span><select id="path">
+            <option>/api/orders?id=42</option><option>/api/orders</option><option>/api</option>
+            <option>/apiary</option><option>/</option><option>/split</option>
+            <option>/limited</option><option>/dashboard/</option><option>/metrics</option>
+          </select></span>
+        </label>
+        <fieldset>
+          <legend class="caption">预览请求头 · X-Preview</legend>
+          <div class="tabs">
+            <label><input name="preview" type="radio" value=""><span>不发送</span></label>
+            <label><input name="preview" type="radio" value="green" checked><span class="mono">green</span></label>
+            <label><input name="preview" type="radio" value="Green"><span class="mono">Green</span></label>
+          </div>
+        </fieldset>
+        <fieldset id="protocol">
+          <legend class="caption">入口协议 · Scheme</legend>
+          <div class="tabs">
+            <label><input name="scheme" type="radio" value="http" checked><span>HTTP</span></label>
+            <label><input name="scheme" type="radio" value="https"><span>HTTPS</span></label>
+          </div>
+        </fieldset>
+        <p class="hint" id="k8s-hint" hidden>本实验的 Gateway 只监听 HTTP。用端口转发从本机访问。</p>
+      </div>
+    </section>
+    <section class="panel" id="result" aria-live="polite" aria-atomic="true">
+      <div class="pair">
+        <div class="hrow"><span class="num">02</span><h2>预测结果</h2></div>
+        <div class="status-line"><span id="status"></span></div>
+      </div>
+      <div class="route">
+        <ol class="steps">
+          <li class="step">
+            <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h12m-5-5 5 5-5 5M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></div>
+            <small></small><b></b>
+          </li>
+          <li class="step">
+            <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.4"/><circle cx="19" cy="5" r="2.4"/><circle cx="19" cy="19" r="2.4"/><path d="M7.5 12c6 0 3-7 9-7m-9 7c6 0 3 7 9 7"/></svg></div>
+            <small></small><b></b>
+          </li>
+          <li class="step">
+            <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m5 0h9M3 18h9m5 0h4M3 12h11m5 0h2"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="16.5" cy="12" r="2.2"/><circle cx="14.5" cy="18" r="2.2"/></svg></div>
+            <small></small><b></b>
+          </li>
+          <li class="step">
+            <div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h1m-1 10h1m8-10h1m-1 10h1"/></svg></div>
+            <small></small><b></b>
+          </li>
+        </ol>
+      </div>
+      <p id="summary"></p>
+      <p id="reason"></p>
+      <div class="evidence">
+        <div><small>后端看到的路径</small><code id="upstream"></code></div>
+        <div><small id="detail-label"></small><code id="detail"></code></div>
+      </div>
+    </section>
+  </div>
+  <section class="terminal">
+    <div class="cmd-head">
+      <div class="hrow"><span class="num">03</span><h2>终端验证</h2><span class="hint" id="prereq"></span></div>
+      <button id="copy">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.5" y="5.5" width="9" height="9" rx="2"/><path d="M10.5 4V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h1"/></svg>
+        <span id="copy-label" aria-live="polite">复制命令</span>
+      </button>
+    </div>
+    <pre><code id="command"></code></pre>
+  </section>
+  <footer>仅模拟本仓库的默认配置，假设所有后端健康。修改 YAML 后，请以实际请求和访问日志为准。</footer>
+</main>
+<script id="engine">
+"use strict";
+const presets = {
+  basic:    ["shop.localhost", "/api/orders?id=42", ""],
+  preview:  ["shop.localhost", "/api/orders?id=42", "green"],
+  boundary: ["shop.localhost", "/apiary", "green"],
+  split:    ["shop.localhost", "/split", ""],
+  other:    ["other.localhost", "/api/orders", ""],
+  limit:    ["shop.localhost", "/limited", ""]
+};
+
+// 以可见的固定选项为输入。这里只推演本仓库的路由，不执行命令。
+function predict({mode, host, path, preview, scheme}) {
+  const k8s = mode === "k8s";
+  const secure = !k8s && scheme === "https";
+  const key = path.split("?")[0];
+  const entry = secure ? "websecure" : "web";
+  const api = key === "/api" || key.startsWith("/api/");
+  const route = secure ? "websecure-" : "";
+  const service = k8s ? "shop-" : "";
+  const parts = ["curl --noproxy '*' -siS"];
+  if (secure) {
+    parts.push("--cacert .lab/tls/shop.crt", "  --resolve " + host + ":18443:127.0.0.1");
+  } else {
+    parts.push("-H 'Host: " + host + "'");
+  }
+  if (preview) parts.push("-H 'X-Preview: " + preview + "'");
+  const url = secure ? "https://" + host + ":18443" : "http://127.0.0.1:" + (k8s ? 18090 : 18080);
+  parts.push("  '" + url + path + "'");
+  const cmd = parts.join(" ").replaceAll("   ", " \\\n  ");
+  let result = {
+    status:"HTTP 200", tone:"blue", steps:[entry, k8s ? "shop" : route+"home", "无", service+"blue"],
+    fail:-1, summary:"请求进入蓝版 blue", reason:"根路径 / 精确命中首页规则。X-Preview 只参与 API 路径的匹配。",
+    upstream:path, label:"后端标识", detail:"Name: blue", cmd
+  };
+  if (host !== "shop.localhost" && secure) {
+    return {...result, tone:"red", status:"TLS 失败", steps:[entry,"—","—","—"], fail:0,
+      summary:"握手在路由匹配前终止", reason:"客户端用 other.localhost 发出 SNI。实验只提供 shop.localhost 证书，严格 SNI 校验会拒绝这个域名。",
+      upstream:"未转发", label:"排查位置", detail:"tls.yaml · sniStrict"};
+  }
+  let reason = "";
+  if (host !== "shop.localhost") {
+    reason = "域名和 shop.localhost 不一致。路径正确也无法匹配，请先检查 Host。";
+  } else if (api) {
+    const green = preview === "green";
+    const downstream = green ? "green" : "blue";
+    const filter = k8s ? "URLRewrite" : "StripPrefix";
+    result.steps = [entry, k8s ? "shop" : route+(green ? "preview" : "api"), filter, service+downstream];
+    result.tone = downstream;
+    result.upstream = path.slice(4) || "/";
+    result.summary = green ? "请求进入绿版 green" : "请求进入蓝版 blue";
+    result.reason = preview === "Green" ? "值 Green 和规则中的 green 大小写不同，走普通 API 规则。"
+      : green ? (k8s ? "两条规则匹配同一路径，额外匹配 X-Preview 的规则更具体，优先选中。"
+                     : "两条路由都匹配。preview 的优先级 20 高于 api 的 10。")
+              : "缺少 X-Preview: green，只有普通 API 规则匹配。";
+    result.reason += k8s ? "URLRewrite 去掉 /api，保留查询参数。" : "StripPrefix 去掉 /api，保留查询参数。";
+    result.label = k8s ? "响应头" : "上游请求头";
+    result.detail = k8s ? "X-Lab-Route: shop-api" : "X-Forwarded-Prefix: /api";
+    return result;
+  } else if (key === "/split") {
+    return {...result, steps:[entry, k8s ? "shop" : route+"split","无","4 ∶ 1"],
+      summary:"蓝版约 80%，绿版约 20%",
+      reason:"权重 4 和 1 共同决定流量比例。单次结果不代表整体分布，运行下方命令比较 20 次响应。预览头不参与这条规则。",
+      label:"理论分配 · 20 次", detail:"blue 16  /  green 4",
+      cmd:"for i in $(seq 1 20); do\n  "+cmd.replace("-siS","-sS")+" | grep '^Name:'\ndone | sort | uniq -c"};
+  } else if (key === "/limited" && !k8s) {
+    return {...result, status:"200 → 429", tone:"red", steps:[entry,route+"limited","RateLimit","首次 blue"],
+      summary:"立即重试会触发限流", reason:"假设令牌桶起初是满的。首个请求占用唯一令牌，第二个请求被中间件拦下。等待约 5 秒再试。",
+      label:"令牌补充速率", detail:"1 / 5 s",
+      cmd:"for i in 1 2; do\n  "+cmd+" | head -n 1\ndone"};
+  } else if (key === "/") {
+    return result;
+  } else if (key === "/apiary") {
+    reason = k8s ? "Gateway API 的 PathPrefix 按路径段匹配。apiary 和 api 是两个不同的段。"
+                 : "规则要求精确的 /api 或以 /api/ 开头。/apiary 只共享字符串前缀，不满足路径边界。";
+  } else if (key === "/limited") {
+    reason = "本仓库的 Gateway API 清单没有配置 /limited。切换到 Compose 查看限流实验。";
+  } else {
+    reason = k8s ? "实验的 HTTPRoute 没有这条管理路径。" : "这是管理入口的路径，业务入口上没有对应路由。管理入口在本机 18081 端口。";
+  }
+  return {...result, tone:"red", status:"HTTP 404", fail:1, steps:[entry,"无匹配","—","—"],
+    summary:"没有匹配的路由", reason, upstream:"未转发", label:"排查位置", detail:k8s ? "route.yaml" : "routes.yaml"};
+}
+</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const radio = name => document.querySelector('input[name="' + name + '"]:checked').value;
+const presetButtons = document.querySelectorAll("[data-preset]");
+const fields = ["summary", "status", "reason", "upstream", "detail"];
+function draw() {
+  const req = {mode:radio("mode"), host:byId("host").value, path:byId("path").value,
+               preview:radio("preview"), scheme:radio("scheme")};
+  const k8s = req.mode === "k8s";
+  byId("protocol").hidden = k8s;
+  byId("k8s-hint").hidden = !k8s;
+  for (const button of presetButtons) {
+    button.hidden = k8s && button.dataset.preset === "limit";
+    const [host, path, preview] = presets[button.dataset.preset];
+    button.setAttribute("aria-pressed", String(req.host === host && req.path === path && req.preview === preview));
+  }
+  const answer = predict(req);
+  byId("result").dataset.tone = answer.tone;
+  const names = k8s ? ["Listener","HTTPRoute","Filter","Service"] : ["EntryPoint","Router","Middleware","Service"];
+  document.querySelectorAll(".step").forEach((item,i) => {
+    item.classList.toggle("off", answer.fail >= 0 && i > answer.fail);
+    item.classList.toggle("fail", answer.fail === i);
+    item.querySelector("small").textContent = names[i];
+    item.querySelector("b").textContent = answer.steps[i];
+  });
+  for (const key of fields) byId(key).textContent = answer[key];
+  byId("detail-label").textContent = answer.label;
+  byId("command").textContent = answer.cmd;
+  byId("prereq").textContent = k8s ? "先运行 make k8s-up，再单独运行 make k8s-forward" : "先在仓库根目录运行 make up";
+  byId("copy-label").textContent = "复制命令";
+}
+document.querySelectorAll("select, input").forEach(el => el.addEventListener("change",draw));
+presetButtons.forEach(button => button.addEventListener("click", () => {
+  const [host, path, preview] = presets[button.dataset.preset];
+  byId("host").value = host;
+  byId("path").value = path;
+  document.querySelector('input[name="preview"][value="' + preview + '"]').checked = true;
+  draw();
+}));
+byId("copy").addEventListener("click",async () => {
+  try {
+    await navigator.clipboard.writeText(byId("command").textContent);
+    byId("copy-label").textContent = "已复制";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(byId("command"));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    byId("copy-label").textContent = "已选中，请手动复制";
+  }
+});
+draw();
+</script>
+</body>
+</html>

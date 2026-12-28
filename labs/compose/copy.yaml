@@ -1,0 +1,41 @@
+# 无宿主目录挂载模式。docker compose 的 !override 要求 v2.24.4+。
+# 只把实验需要的文件通过标准输入交给临时容器。
+services:
+  populate:
+    profiles: [tools]
+    image: traefik:v3.8.3
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - settings:/cfg
+      - certs:/certs
+      - scrape:/prom
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        tar -xf - -C /tmp
+        mkdir -p /cfg/dynamic
+        cp /tmp/labs/compose/traefik.yaml /cfg/
+        for f in /tmp/labs/compose/dynamic/*.yaml; do
+          cp "$$f" /cfg/incoming
+          mv /cfg/incoming "/cfg/dynamic/$${f##*/}"
+        done
+        cp /tmp/.lab/tls/shop.* /certs/
+        chmod 600 /certs/shop.*
+        chown -R 65532:65532 /certs
+        cp /tmp/labs/metrics/prometheus.yaml /prom/prometheus.yml
+  traefik:
+    user: "65532:65532"
+    volumes: !override
+      - settings:/etc/traefik:ro
+      - certs:/certs:ro
+  prometheus:
+    volumes: !override
+      - scrape:/etc/prometheus:ro
+
+volumes:
+  settings:
+  certs:
+  scrape:

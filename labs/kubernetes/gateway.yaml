@@ -1,0 +1,14 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: shop
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: web
+      protocol: HTTP
+      # 对应 Traefik Pod 的 web 入口。Service 把 80 映射到这里。
+      port: 8000
+      allowedRoutes:
+        namespaces:
+          from: Same

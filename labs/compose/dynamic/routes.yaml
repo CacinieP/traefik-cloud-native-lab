@@ -1,0 +1,67 @@
+# 路由配置。Traefik 监听整个目录，无需为这里的修改重启容器。
+http:
+  routers:
+    home:
+      entryPoints: [web, websecure]
+      rule: Host(`shop.localhost`) && Path(`/`)
+      service: blue
+
+    # 明确区分 /api、/api/... 和 /apiary。先匹配，再执行中间件。
+    api:
+      entryPoints: [web, websecure]
+      rule: Host(`shop.localhost`) && (Path(`/api`) || PathPrefix(`/api/`))
+      priority: 10
+      middlewares: [strip-api, mark-route]
+      service: blue
+
+    preview:
+      entryPoints: [web, websecure]
+      rule: Host(`shop.localhost`) && (Path(`/api`) || PathPrefix(`/api/`)) && Header(`X-Preview`, `green`)
+      priority: 20
+      middlewares: [strip-api, mark-route]
+      service: green
+
+    split:
+      entryPoints: [web, websecure]
+      rule: Host(`shop.localhost`) && Path(`/split`)
+      service: rollout
+
+    limited:
+      entryPoints: [web, websecure]
+      rule: Host(`shop.localhost`) && Path(`/limited`)
+      middlewares: [slow-down]
+      service: blue
+
+    dashboard:
+      entryPoints: [admin]
+      rule: (Host(`127.0.0.1`) || Host(`localhost`)) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+      service: api@internal
+
+  middlewares:
+    strip-api:
+      stripPrefix:
+        prefixes: ["/api"]
+    mark-route:
+      headers:
+        customResponseHeaders:
+          X-Lab-Route: shop-api
+    slow-down:
+      rateLimit:
+        average: 1
+        period: 5s
+        burst: 1
+
+  services:
+    blue:
+      loadBalancer:
+        servers:
+          - url: http://blue:8080
+    green:
+      loadBalancer:
+        servers:
+          - url: http://green:8080
+    rollout:
+      weighted:
+        services:
+          - {name: blue, weight: 4}
+          - {name: green, weight: 1}

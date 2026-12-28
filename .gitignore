@@ -1,0 +1,20 @@
+# 本机实验状态、证书、集群凭据和临时下载
+.lab/
+.env
+.env.*
+*.pem
+*.crt
+*.key
+*.p12
+*kubeconfig*
+acme.json
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+.venv/
+node_modules/

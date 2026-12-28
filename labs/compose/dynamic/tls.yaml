@@ -1,0 +1,8 @@
+tls:
+  certificates:
+    - certFile: /certs/shop.crt
+      keyFile: /certs/shop.key
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true

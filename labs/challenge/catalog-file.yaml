@@ -1,0 +1,12 @@
+# 参考答案。复制到 labs/compose/dynamic/catalog.yaml 后才生效。
+http:
+  routers:
+    catalog:
+      entryPoints: [web, websecure]
+      rule: Host(`shop.localhost`) && Path(`/catalog`) && Header(`X-Team`, `qa`)
+      middlewares: [catalog-path]
+      service: green
+  middlewares:
+    catalog-path:
+      replacePath:
+        path: /inventory

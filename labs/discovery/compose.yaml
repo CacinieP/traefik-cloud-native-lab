@@ -1,0 +1,53 @@
+# 选修。仅限独立、无敏感容器的 Linux Docker 实验机。
+# proxy 能访问 Docker 守护进程。:ro 不能限制通过套接字发出的 API 请求。
+name: traefik-discovery-lab
+services:
+  proxy:
+    image: tecnativa/docker-socket-proxy:3.4@sha256:4b1720d61e834edd1045a6ea10ed1695d86a61b9e84ea4a4fd07069298cc8fd2
+    environment:
+      CONTAINERS: "1"
+      EVENTS: "1"
+      PING: "1"
+      VERSION: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [control]
+
+  gateway:
+    image: traefik:v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
+    depends_on: [proxy]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command:
+      - --global.checknewversion=false
+      - --global.aliasheadersstrategy=reject
+      - --entrypoints.web.address=:8000
+      - --providers.docker.endpoint=tcp://proxy:2375
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.constraints=Label(`lab.discovery`,`true`)
+    ports:
+      - "127.0.0.1:18082:8000"
+    networks: [control, apps]
+
+  echo:
+    image: traefik/whoami:v1.12.0
+    command: ["--port=8080", "--name=discovery"]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [apps]
+    labels:
+      lab.discovery: "true"
+      traefik.enable: "true"
+      traefik.http.routers.echo.rule: Host(`labels.localhost`)
+      traefik.http.routers.echo.entrypoints: web
+      traefik.http.routers.echo.service: echo
+      traefik.http.services.echo.loadbalancer.server.port: "8080"
+networks:
+  control:
+    internal: true
+  apps: {}

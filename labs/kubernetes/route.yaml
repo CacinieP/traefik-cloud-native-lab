@@ -1,0 +1,50 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shop
+spec:
+  parentRefs:
+    - name: shop
+      sectionName: web
+  hostnames: ["shop.localhost"]
+  rules:
+    - matches:
+        - path: {type: Exact, value: /}
+      backendRefs:
+        - {name: shop-blue, port: 80}
+
+    # Gateway API 的 PathPrefix 以路径段为边界，/apiary 不匹配。
+    - matches:
+        - path: {type: PathPrefix, value: /api}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - {name: X-Lab-Route, value: shop-api}
+      backendRefs:
+        - {name: shop-blue, port: 80}
+
+    # 同样的路径，多一个 Header 条件的规则优先。
+    - matches:
+        - path: {type: PathPrefix, value: /api}
+          headers:
+            - {type: Exact, name: X-Preview, value: green}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path: {type: ReplacePrefixMatch, replacePrefixMatch: /}
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - {name: X-Lab-Route, value: shop-api}
+      backendRefs:
+        - {name: shop-green, port: 80}
+
+    - matches:
+        - path: {type: Exact, value: /split}
+      backendRefs:
+        - {name: shop-blue, port: 80, weight: 4}
+        - {name: shop-green, port: 80, weight: 1}

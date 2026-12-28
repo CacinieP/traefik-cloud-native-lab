@@ -1,0 +1,61 @@
+name: traefik-cloud-native-lab
+
+x-whoami: &whoami
+  image: traefik/whoami:v1.12.0
+  user: "65532:65532"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment:
+    WHOAMI_PORT_NUMBER: "8080"
+
+services:
+  blue:
+    <<: *whoami
+    command: ["--name=blue"]
+  green:
+    <<: *whoami
+    command: ["--name=green"]
+
+  traefik:
+    image: traefik:v3.8.3
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    depends_on: [blue, green]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:18080:8000"
+      - "127.0.0.1:18443:8443"
+      - "127.0.0.1:18081:8080"
+    volumes:
+      - ./labs/compose/traefik.yaml:/etc/traefik/traefik.yaml:ro
+      - ./labs/compose/dynamic:/etc/traefik/dynamic:ro
+      - type: bind
+        source: ./.lab/tls
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  prometheus:
+    profiles: [metrics]
+    image: prom/prometheus:v3.17.0
+    depends_on:
+      traefik:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:19090:9090"
+    volumes:
+      - ./labs/metrics/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    tmpfs:
+      - /prometheus:uid=65534,gid=65534,mode=0750
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2h
