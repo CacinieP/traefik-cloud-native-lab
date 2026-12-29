@@ -1,0 +1,54 @@
+name: 故障报告
+description: 报告实验复现失败、文档与配置不一致或平台差异
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先脱敏：不要粘贴 `.lab/`、私钥、kubeconfig、真实域名、令牌或原始业务日志。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及环境
+      options:
+        - Docker Compose（bind 模式）
+        - Docker Compose（copy 模式）
+        - Prometheus 可观测性
+        - Kubernetes Gateway API（kind）
+        - Traefik CRD（IngressRoute / Middleware）
+        - Docker 服务发现（选修）
+        - 中间件实验（forwardAuth / 超时 / 重试）
+        - 离线练习页（playground/index.html）
+        - 文档或脚本
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: 环境与版本
+      description: 操作系统、Docker / Compose、Traefik、kubectl / kind / Helm（按需填写）
+      placeholder: |
+        OS: macOS 15 / Ubuntu 24.04 / WSL2
+        Docker Compose: v2.x.x
+        MODE: bind / copy
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 最小复现步骤
+      placeholder: |
+        1. 运行 `make up`
+        2. 执行 `...`
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: 预期结果与实际输出（已脱敏）
+      placeholder: |
+        预期：...
+        实际：...
+    validations:
+      required: true

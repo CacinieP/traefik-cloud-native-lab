@@ -1,6 +1,9 @@
 # Traefik 云原生实验室
 
 [![实验验证](https://github.com/CacinieP/traefik-cloud-native-lab/actions/workflows/labs.yml/badge.svg)](https://github.com/CacinieP/traefik-cloud-native-lab/actions/workflows/labs.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **English summary:** A hands-on Chinese lab for learning Traefik v3 and cloud-native gateways by tracing one order request from Docker Compose to Prometheus observability and Kubernetes Gateway API — plus an offline zero-dependency routing playground (`playground/index.html`). Every lesson starts with an observable HTTP response or failure, uses a shared test suite across environments, binds ports to `127.0.0.1` only, and verifies everything end-to-end in GitHub Actions. Code and docs are released under the [MIT License](LICENSE).
 
 **给同一个订单请求加一行请求头，为什么就换了一个后端？** 从这里出发，亲手把一条 Traefik 路由从 Docker Compose 迁到 Kubernetes Gateway API，再用日志和 Prometheus 解释每一次响应。
 
@@ -75,3 +78,7 @@ flowchart LR
 ## 使用边界
 
 基础实验只向 `127.0.0.1` 发布端口，不挂载 Docker 套接字。Dashboard、Prometheus 和会回显请求信息的 whoami 仅供本机学习，别带真实凭据做实验。选修的 Docker Provider 实验有单独的权限说明。证书与集群凭据放在被 Git 忽略的 `.lab/` 中。
+
+## 许可证
+
+本仓库代码、配置与文档均采用 [MIT License](LICENSE)，欢迎引用、fork 与改写。
