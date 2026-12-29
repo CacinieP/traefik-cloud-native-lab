@@ -1,0 +1,24 @@
+name: 实验或文档建议
+description: 提议新实验、对照表、排障条目或内容修正
+title: "[lab]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标问题
+      description: 读者做完后能用可观测证据回答什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 实现与验证思路
+      description: 需要哪些配置、是否影响主实验安全默认值、如何用脚本或 curl 验收及复原？
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 影响范围
+      description: 是否涉及路由配置、端到端测试、离线练习页或文档表格同步？
