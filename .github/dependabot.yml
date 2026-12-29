@@ -29,3 +29,13 @@ updates:
       timezone: "UTC"
     commit-message:
       prefix: "deps"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/labs/middlewares"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+      timezone: "UTC"
+    commit-message:
+      prefix: "deps"

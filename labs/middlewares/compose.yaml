@@ -1,0 +1,51 @@
+# 独立中间件实验：forwardAuth、头别名伪造防护、上游超时与重试。
+# 不改动主实验 compose.yaml，仅向 127.0.0.1:18083 发布端口。
+name: traefik-middlewares-lab
+
+services:
+  app:
+    image: traefik/whoami:v1.12.0
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      WHOAMI_PORT_NUMBER: "8080"
+    command: ["--name=protected"]
+
+  helper:
+    image: python:3.13-alpine
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./helper.py:/app/helper.py:ro
+    command: ["python", "-B", "/app/helper.py"]
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health', timeout=2).read()"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  traefik:
+    image: traefik:v3.8.3
+    user: "65532:65532"
+    depends_on:
+      app:
+        condition: service_started
+      helper:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:18083:8000"
+    volumes:
+      - ./traefik.yaml:/etc/traefik/traefik.yaml:ro
+      - ./dynamic:/etc/traefik/dynamic:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15

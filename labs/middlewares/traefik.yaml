@@ -1,0 +1,27 @@
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+  # global.aliasHeadersStrategy 需要 Traefik v3.8.0+（入口级选项引入于 v3.7.12）。
+  aliasHeadersStrategy: reject
+
+entryPoints:
+  web:
+    address: ":8000"
+  admin:
+    address: ":8080"
+
+providers:
+  providersThrottleDuration: 300ms
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+ping:
+  entryPoint: admin
+accessLog:
+  format: json
+  fields:
+    headers:
+      defaultMode: drop
+log:
+  level: INFO
