@@ -1,6 +1,6 @@
 # 08 · Traefik 原生 CRD：IngressRoute 与 Middleware
 
-[首页](../README.md) · [上一节](07-challenge.md) · [排障速查](troubleshooting.md)
+[首页](../README.md) · [上一节](07-challenge.md) · [下一节，鉴权、超时与重试 →](09-middlewares.md)
 
 **目标**　在同一个 kind 集群里用 Traefik 原生 CRD（`IngressRoute` 与 `Middleware`）实现与第 05 节相同的路由规则，看清它与 Kubernetes Gateway API（`HTTPRoute`）各自的边界。
 
@@ -21,6 +21,21 @@ make k8s-up          # 若尚未创建集群，先执行此步
 make k8s-crd-up      # 安装 Traefik CRD、开启 kubernetesCRD Provider 并部署清单
 make k8s-crd-test    # 复用 smoke.py 校验路由、改写、X-Forwarded-Prefix、权重与限流
 make k8s-crd-status  # 查看 IngressRoute 与 Middleware 对象状态
+```
+
+一次 CI 实测的 `make k8s-crd-up` 与 `make k8s-crd-test` 输出如下：
+
+```text
+ingressroute.traefik.io/crd-shop created
+middleware.traefik.io/mark-route created
+middleware.traefik.io/slow-down created
+middleware.traefik.io/strip-api created
+Traefik CRD 实验已就绪。运行 make k8s-crd-test 自动验证。
+✓ 默认后端、路径改写、查询参数、响应头、预览与大小写
+✓ 错误域名、路径边界与管理面隔离
+  /split 共 50 次，blue 40，green 10
+✓ 两个版本均收到流量，分布符合预期
+✓ 限流与 Retry-After
 ```
 
 `make k8s-crd-up` 做三件事：

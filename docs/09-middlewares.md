@@ -13,6 +13,24 @@ docker compose -f labs/middlewares/compose.yaml up -d --wait
 python3 tests/middlewares.py
 ```
 
+一次 CI 实测输出（含 `helper` 容器日志）如下：
+
+```text
+✓ forwardAuth 拒绝缺少或错误的演示令牌（401）
+✓ forwardAuth 放行并覆盖注入 X-Auth-User: alice（200）
+✓ global.aliasHeadersStrategy=reject 拦截下划线头伪造（400）
+✓ serversTransport.forwardingTimeouts 正常放行 50ms、超时拦截 600ms（504）
+✓ retry 遇到 503 自动重试并在第 2 次成功（200）
+✓ 错误 Host 隔离（404）
+helper-1  | [auth] 401 missing or invalid X-Lab-Token
+helper-1  | [auth] 401 missing or invalid X-Lab-Token
+helper-1  | [auth] 200 -> X-Auth-User: alice
+helper-1  | [flaky] key=smoke-1798569879664 attempt=1 -> 503
+helper-1  | [flaky] key=smoke-1798569879664 attempt=2 -> 200
+```
+
+注意下划线别名头 `X_Auth_User` 的请求根本没有出现在 `helper` 日志里——它在 EntryPoint 层就被直接拒绝了。
+
 [辅助服务 helper.py](../labs/middlewares/helper.py) 使用 Python 标准库实现两个端点：`/auth`（检查演示头 `X-Lab-Token: lab-pass`，**并非真实密钥**）和 `/flaky`（同一个 `X-Retry-Key` 第 1 次返回 `503`，第 2 次返回 `200`）。
 
 ## 1. forwardAuth 与头别名伪造防护
