@@ -1,0 +1,34 @@
+# Chart 43.4.0。在 05 节基础上同时启用 Traefik CRD，方便在同一集群对照 IngressRoute 与 HTTPRoute。
+image:
+  tag: v3.8.3
+providers:
+  kubernetesGateway:
+    enabled: true
+    gatewayClass: traefik
+    statusAddress:
+      service:
+        enabled: false
+  kubernetesIngress:
+    enabled: false
+  kubernetesCRD:
+    enabled: true
+gatewayClass:
+  enabled: true
+  name: traefik
+gateway:
+  enabled: false
+ingressClass:
+  enabled: false
+api:
+  dashboard: false
+service:
+  spec:
+    type: ClusterIP
+accessLog:
+  enabled: true
+  format: json
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+  # global.aliasHeadersStrategy 需要 Traefik v3.8.0+（入口级选项引入于 v3.7.12）。
+  aliasHeadersStrategy: reject

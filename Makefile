@@ -3,7 +3,8 @@ SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
 .PHONY: help up test split sync metrics metrics-test logs drill down check \
-        k8s-up k8s-status k8s-test k8s-forward k8s-drill k8s-down
+        k8s-up k8s-status k8s-test k8s-forward k8s-drill k8s-down \
+        k8s-crd-up k8s-crd-status k8s-crd-test k8s-crd-down
 
 help:
 	@printf '%s\n' \
@@ -25,6 +26,10 @@ help:
 	  '  make k8s-forward   将网关转发到 127.0.0.1:18090，Ctrl+C 结束' \
 	  '  make k8s-drill     观察并修复临时路由的错误后端引用' \
 	  '  make k8s-down      删除本副本创建的 kind 实验集群' \
+	  '  make k8s-crd-up    在现有集群启用 Traefik CRD（IngressRoute / Middleware）' \
+	  '  make k8s-crd-status 查看 IngressRoute 与 Middleware 状态' \
+	  '  make k8s-crd-test  验证 Traefik CRD 路由、前缀头、权重与限流' \
+	  '  make k8s-crd-down  清理 CRD 示例并恢复为仅启用 Gateway API' \
 	  '  make check         验证脚本、Compose、Kustomize、练习页与文档链接'
 
 up metrics sync down:
@@ -45,7 +50,7 @@ logs:
 drill:
 	@scripts/drill.sh
 
-k8s-up k8s-test k8s-status k8s-forward k8s-down:
+k8s-up k8s-test k8s-status k8s-forward k8s-down k8s-crd-up k8s-crd-status k8s-crd-test k8s-crd-down:
 	@scripts/kubernetes.sh $(patsubst k8s-%,%,$@)
 
 k8s-drill:
@@ -58,5 +63,6 @@ check:
 	@MODE=copy scripts/compose.sh --profile metrics --profile tools config --quiet
 	@docker compose -f labs/discovery/compose.yaml config --quiet
 	@kubectl kustomize labs/kubernetes >/dev/null
+	@kubectl kustomize labs/kubernetes-crd >/dev/null
 	@node tests/playground.mjs
 	@python3 tests/check.py
