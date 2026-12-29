@@ -3,7 +3,7 @@
 [![实验验证](https://github.com/CacinieP/traefik-cloud-native-lab/actions/workflows/labs.yml/badge.svg)](https://github.com/CacinieP/traefik-cloud-native-lab/actions/workflows/labs.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **English summary:** A hands-on Chinese lab for learning Traefik v3 and cloud-native gateways by tracing one order request from Docker Compose to Prometheus observability and Kubernetes Gateway API — plus an offline zero-dependency routing playground (`playground/index.html`). Every lesson starts with an observable HTTP response or failure, uses a shared test suite across environments, binds ports to `127.0.0.1` only, and verifies everything end-to-end in GitHub Actions. Code and docs are released under the [MIT License](LICENSE).
+> **English summary:** A hands-on Chinese lab for learning Traefik v3 and cloud-native gateways by tracing one order request from Docker Compose to Prometheus observability, Kubernetes Gateway API, Traefik CRDs (`IngressRoute` / `Middleware`), and core middlewares (`forwardAuth`, header-alias rejection, timeout, and retry) — plus an offline zero-dependency routing playground (`playground/index.html`). Every lesson starts with an observable HTTP response or failure, shares a test suite across environments, binds ports to `127.0.0.1` only, and verifies everything end-to-end in GitHub Actions. Code and docs are released under the [MIT License](LICENSE).
 
 **给同一个订单请求加一行请求头，为什么就换了一个后端？** 从这里出发，亲手把一条 Traefik 路由从 Docker Compose 迁到 Kubernetes Gateway API，再用日志和 Prometheus 解释每一次响应。
 
@@ -42,7 +42,7 @@ make down     # 学完后清理当前 Compose 实验
 
 ## 选一条学习路线
 
-初次接触网关可以按 01 到 04 顺序完成。已经会用 Compose，可以直接从 05 开始。06 需要独立的 Docker 实验机。
+初次接触网关可以按 01 到 04 顺序完成。已经会用 Compose，可以直接从 05 或 08 开始。06 需要独立的 Docker 实验机，09 是独立运行的中间件进阶实验。
 
 | 实验 | 你要回答的问题 | 验收 |
 | --- | --- | --- |
@@ -54,6 +54,8 @@ make down     # 学完后清理当前 Compose 实验
 | [05 · Kubernetes Gateway API](docs/05-gateway-api.md) | 为什么路由被接纳了，后端却找不到？ | `make k8s-test`、`make k8s-drill` |
 | [06 · Docker 服务发现](docs/06-discovery.md) | 扩容后，谁把第二个容器加入负载均衡？ | 从 1 个实例扩到 2 个 |
 | [07 · 独立练习](docs/07-challenge.md) | 能否在两个环境里实现同一条新规则并安全回滚？ | 先做题，再对照参考配置 |
+| [08 · Traefik 原生 CRD](docs/08-crd.md) | `IngressRoute` / `Middleware` 与 `HTTPRoute` 有哪些逐条差异？ | `make k8s-crd-test` |
+| [09 · 鉴权、超时与重试](docs/09-middlewares.md) | `forwardAuth`、头别名拦截、`504` 超时与 `503` 重试如何验证？ | `python3 tests/middlewares.py` |
 
 遇到问题先看 [排障速查](docs/troubleshooting.md)。想扩充实验可参考 [贡献与验证方法](CONTRIBUTING.md)。
 
@@ -72,8 +74,9 @@ flowchart LR
 ```
 
 - [启动配置](labs/compose/traefik.yaml) 定义监听端口、配置来源和可观测性。[路由配置](labs/compose/dynamic/routes.yaml) 决定请求去向。
-- [Kubernetes 清单](labs/kubernetes/) 将同一业务拆成 Gateway、HTTPRoute、Service 和 Deployment。[两套环境共用的测试](tests/smoke.py) 验证它们在关键路径上的行为。
-- [GitHub Actions](.github/workflows/labs.yml) 同时检查文件挂载、数据卷复制、Docker 标签发现和临时 kind 集群。`make help` 列出常用命令。
+- [Kubernetes 清单](labs/kubernetes/) 将同一业务拆成 Gateway、HTTPRoute、Service 和 Deployment；[CRD 对照实验](labs/kubernetes-crd/) 在同一集群用 `IngressRoute` 与 `Middleware` 复现同样规则。[共用的端到端测试](tests/smoke.py) 验证三套环境在关键路径上的行为。
+- [中间件进阶实验](labs/middlewares/) 独立演示 `forwardAuth`、下划线头别名伪造拦截、上游超时与按状态码重试，并附熔断器、TCP/UDP 与 gRPC 延伸地图。
+- [GitHub Actions](.github/workflows/labs.yml) 同时检查文件挂载、数据卷复制、Docker 标签发现、中间件实验与临时 kind 集群（含 Gateway API 与 Traefik CRD），并由每周定时 CI 与 [Dependabot](.github/dependabot.yml) 持续保活。`make help` 列出常用命令。
 
 ## 使用边界
 

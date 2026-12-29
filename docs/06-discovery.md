@@ -56,7 +56,7 @@ done | sort | uniq -c
 
 ## 排障提示
 
-- **扩容后仍只看到 1 个实例**：先看 `docker compose -f labs/discovery/compose.yaml ps` 确认副本数确实为 2，再检查 `gateway` 日志是否收到了 `proxy` 推送的事件。若在 10 次抽样里碰巧全落到同一台（概率约 $2^{-9}$），重跑一次即可。
+- **扩容后仍只看到 1 个实例**：先看 `docker compose -f labs/discovery/compose.yaml ps` 确认副本数确实为 2，再检查 `gateway` 日志是否收到了 `proxy` 推送的事件。若在 10 次抽样里碰巧全落到同一台（概率约 1/512），重跑一次即可。
 - **返回 403 或连接 `proxy:2375` 失败**：核对 `CONTAINERS`/`EVENTS`/`PING`/`VERSION` 是否为 `"1"`，以及实验机套接字路径是否为 `/var/run/docker.sock`。不要为了省事直接给 `gateway` 挂原始套接字或放开 `POST=1`。
 - **端口冲突**：本实验单独绑定 `127.0.0.1:18082`，与主实验 `18080`、中间件实验 `18083` 互不占用。
 
