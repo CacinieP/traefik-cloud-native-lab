@@ -53,6 +53,7 @@ k8s-drill:
 
 check:
 	@for script in scripts/*.sh; do bash -n "$$script" || exit 1; done
+	@shellcheck scripts/*.sh
 	@MODE=bind scripts/compose.sh --profile metrics config --quiet
 	@MODE=copy scripts/compose.sh --profile metrics --profile tools config --quiet
 	@docker compose -f labs/discovery/compose.yaml config --quiet

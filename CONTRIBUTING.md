@@ -6,7 +6,7 @@
 
 ## 改动后怎样检查
 
-在仓库根目录执行。`make check` 需要 Git、Bash、Make、Docker Compose v2.24.4+、kubectl、Node.js 20+ 和 Python 3.9+。它会渲染配置，不会创建实验集群。
+在仓库根目录执行。`make check` 需要 Git、Bash、Make、Docker Compose v2.24.4+、shellcheck、kubectl、Node.js 20+ 和 Python 3.9+。它会渲染配置，不会创建实验集群。
 
 ```bash
 make check
@@ -36,6 +36,6 @@ make k8s-down
 ## 让代码和教材一起更新
 
 - 修改路径、请求头或默认权重时，同时更新 [File Provider](labs/compose/dynamic/routes.yaml)、[HTTPRoute](labs/kubernetes/route.yaml)、[端到端测试](tests/smoke.py) 和 [离线练习页](playground/index.html) 中相关的部分。保留两套环境的已知差异说明。
-- 修改 Helm Chart 或 Gateway API 版本时，从上游索引或发行页独立核对 SHA-256，更新 [下载脚本](scripts/kubernetes.sh) 和 [版本表](docs/00-setup.md)，再用新集群验收。
+- 修改 Helm Chart 或 Gateway API 版本时，从上游索引或发行页独立核对 SHA-256，更新 [下载脚本](scripts/kubernetes.sh) 和 [版本表](docs/00-setup.md)，再用新集群验收。`.github/dependabot.yml` 自动跟踪 GitHub Actions 和 Compose 镜像，kind / Helm Chart / Gateway API 仍需手工核对校验和后升级。
 - 新例子默认只监听本机。避免把真实域名、令牌、私钥、原始日志、个人目录或集群凭据写进配置、截图和提交历史。
 - 如果报告故障，请给出组件版本、最小复现步骤和脱敏后的结果。[排障速查](docs/troubleshooting.md) 列出了常用观察点。

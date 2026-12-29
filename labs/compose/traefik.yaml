@@ -2,6 +2,7 @@
 global:
   checkNewVersion: false
   sendAnonymousUsage: false
+  # global.aliasHeadersStrategy 需要 Traefik v3.8.0+（入口级选项引入于 v3.7.12）。
   aliasHeadersStrategy: reject
 
 entryPoints:

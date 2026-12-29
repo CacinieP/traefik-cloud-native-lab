@@ -23,6 +23,7 @@ services:
     security_opt: [no-new-privileges:true]
     command:
       - --global.checknewversion=false
+      # --global.aliasheadersstrategy 需要 Traefik v3.8.0+（入口级选项引入于 v3.7.12）。
       - --global.aliasheadersstrategy=reject
       - --entrypoints.web.address=:8000
       - --providers.docker.endpoint=tcp://proxy:2375

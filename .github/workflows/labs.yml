@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # 每周一运行一次，尽早发现镜像、下载地址或上游变更导致的回归。
+    - cron: '17 2 * * 1'
   workflow_dispatch:
 
 permissions:
