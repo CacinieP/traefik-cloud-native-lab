@@ -106,6 +106,13 @@ jobs:
           curl -fsS --noproxy '*' --retry 15 --retry-delay 1 --retry-all-errors \
             -H 'Host: shop.localhost' -H 'X-Team: qa' 'http://127.0.0.1:18090/catalog?p=7' | grep -F 'GET /inventory?p=7 HTTP/'
           python3 tests/challenge.py 18090
+      - name: Enable Traefik CRDs and verify IngressRoute parity
+        run: |
+          make k8s-crd-up
+          make k8s-crd-test
+          make k8s-crd-status
+          make k8s-crd-down
+          make k8s-test
       - if: failure()
         run: |
           make k8s-status || true

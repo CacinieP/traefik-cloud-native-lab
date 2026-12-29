@@ -1,0 +1,52 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: crd-shop
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`crd.localhost`) && Path(`/`)
+      services:
+        - name: shop-blue
+          port: 80
+
+    # 与 File Provider 语法一致，显式区分 /api、/api/... 和 /apiary。
+    - kind: Rule
+      match: Host(`crd.localhost`) && (Path(`/api`) || PathPrefix(`/api/`))
+      priority: 10
+      middlewares:
+        - name: strip-api
+        - name: mark-route
+      services:
+        - name: shop-blue
+          port: 80
+
+    - kind: Rule
+      match: Host(`crd.localhost`) && (Path(`/api`) || PathPrefix(`/api/`)) && Header(`X-Preview`, `green`)
+      priority: 20
+      middlewares:
+        - name: strip-api
+        - name: mark-route
+      services:
+        - name: shop-green
+          port: 80
+
+    - kind: Rule
+      match: Host(`crd.localhost`) && Path(`/split`)
+      services:
+        - name: shop-blue
+          port: 80
+          weight: 4
+        - name: shop-green
+          port: 80
+          weight: 1
+
+    - kind: Rule
+      match: Host(`crd.localhost`) && Path(`/limited`)
+      middlewares:
+        - name: slow-down
+      services:
+        - name: shop-blue
+          port: 80
