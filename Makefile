@@ -62,6 +62,7 @@ check:
 	@MODE=bind scripts/compose.sh --profile metrics config --quiet
 	@MODE=copy scripts/compose.sh --profile metrics --profile tools config --quiet
 	@docker compose -f labs/discovery/compose.yaml config --quiet
+	@docker compose -f labs/middlewares/compose.yaml config --quiet
 	@kubectl kustomize labs/kubernetes >/dev/null
 	@kubectl kustomize labs/kubernetes-crd >/dev/null
 	@node tests/playground.mjs

@@ -1,0 +1,61 @@
+http:
+  routers:
+    # 1. forwardAuth：鉴权通过才转发到 whoami，并透传 X-Auth-User。
+    auth-demo:
+      entryPoints: [web]
+      rule: Host(`mw.localhost`) && (Path(`/auth-demo`) || PathPrefix(`/auth-demo/`))
+      middlewares: [strip-auth, demo-auth]
+      service: protected-app
+
+    # 2. 超时：后端响应头超过 250ms 时由网关返回 504。
+    slow-demo:
+      entryPoints: [web]
+      rule: Host(`mw.localhost`) && Path(`/slow`)
+      service: slow-app
+
+    # 3. 重试：先改写为 /flaky，遇到 503 时退避 50ms 再试一次。
+    retry-demo:
+      entryPoints: [web]
+      rule: Host(`mw.localhost`) && Path(`/retry`)
+      middlewares: [to-flaky, retry-once]
+      service: flaky-app
+
+  middlewares:
+    strip-auth:
+      stripPrefix:
+        prefixes: ["/auth-demo"]
+    demo-auth:
+      forwardAuth:
+        address: http://helper:9000/auth
+        authResponseHeaders:
+          - X-Auth-User
+    to-flaky:
+      replacePath:
+        path: /flaky
+    retry-once:
+      retry:
+        attempts: 2
+        initialInterval: 50ms
+        status:
+          - "503"
+
+  serversTransports:
+    short-timeout:
+      forwardingTimeouts:
+        dialTimeout: 2s
+        responseHeaderTimeout: 250ms
+
+  services:
+    protected-app:
+      loadBalancer:
+        servers:
+          - url: http://app:8080
+    slow-app:
+      loadBalancer:
+        serversTransport: short-timeout
+        servers:
+          - url: http://app:8080
+    flaky-app:
+      loadBalancer:
+        servers:
+          - url: http://helper:9000

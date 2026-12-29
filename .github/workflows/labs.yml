@@ -71,6 +71,26 @@ jobs:
       - if: always()
         run: docker compose down
 
+  middlewares:
+    name: Middlewares · auth, timeout & retry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      COMPOSE_FILE: labs/middlewares/compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify forwardAuth, alias header rejection, 504 timeout and 503 retry
+        run: |
+          docker compose up -d --wait
+          python3 tests/middlewares.py
+          docker compose logs helper
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down
+
   gateway:
     name: kind · Gateway API
     runs-on: ubuntu-24.04
