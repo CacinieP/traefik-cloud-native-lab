@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 排障速查
+    url: https://github.com/CacinieP/traefik-cloud-native-lab/blob/main/docs/troubleshooting.md
+    about: 提交故障前，先对照常见现象和最小诊断命令排查。
+  - name: 贡献与验证方法
+    url: https://github.com/CacinieP/traefik-cloud-native-lab/blob/main/CONTRIBUTING.md
+    about: 查看 make check 与各环境的端到端验证要求。
