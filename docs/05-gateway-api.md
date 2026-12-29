@@ -103,15 +103,20 @@ make k8s-status
 make k8s-drill
 ```
 
-[演练](../scripts/k8s-drill.sh) 会创建一条独立的 `/drill` 路由，故意引用不存在的 `shop-missing`，再修正为 `shop-green` 并删除临时对象。
+[演练](../scripts/k8s-drill.sh) 会创建一条独立的 `/drill` 路由，故意引用不存在的 `shop-missing`，再修正为 `shop-green` 并删除临时对象。一次 CI 实测输出如下：
 
 ```text
-Accepted=True     Accepted
+1. 引用 shop-missing，观察 Accepted 和 ResolvedRefs
+Accepted=True  Accepted
 ResolvedRefs=False  BackendNotFound
+2. 将后端改为已存在的 shop-green
+Accepted=True  Accepted
+ResolvedRefs=True  ResolvedRefs
+3. 引用已恢复，删除这条临时路由
 ```
 
 看到 `Accepted=True` 只能说明该路由已被接纳。若 `ResolvedRefs=False`，先核对 `backendRefs` 的 Service 名称、命名空间和端口。若两个条件都为 True 但流量仍失败，继续查 EndpointSlice、Pod 就绪状态、实际请求与 Traefik 日志。
 
-结束手动转发时按 Ctrl+C，再执行 `make k8s-down`。该命令会删除本副本创建的整个实验集群，包括你在里面额外部署的资源。需要完成第 07 节时可以先保留。
+结束手动转发时按 Ctrl+C，再执行 `make k8s-down`。该命令会删除本副本创建的整个实验集群，包括你在里面额外部署的资源。需要继续完成 [第 07 节](07-challenge.md) 或对照 Traefik 原生 CRD 的 [第 08 节](08-crd.md) 时可以先保留。
 
 **延伸阅读**　[Traefik Gateway Provider](https://doc.traefik.io/traefik/reference/install-configuration/providers/kubernetes/kubernetes-gateway/) · [HTTPRoute](https://gateway-api.sigs.k8s.io/guides/user-guides/http-routing/) · [Gateway API 1.7 规范](https://gateway-api.sigs.k8s.io/reference/api-spec/1.7/spec/) · [Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) · [EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)

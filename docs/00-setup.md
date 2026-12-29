@@ -44,6 +44,7 @@ make test
 | [Prometheus](http://127.0.0.1:19090/) | Prometheus `9090` | `make metrics` |
 | `127.0.0.1:18090` | kind 内的 Traefik Service `80` | `make k8s-forward` |
 | `127.0.0.1:18082` | 单独的 Docker Provider 网关 | [选修 06](06-discovery.md) |
+| `127.0.0.1:18083` | 独立的中间件进阶网关（`forwardAuth` / 超时 / 重试） | [实验 09](09-middlewares.md) |
 
 两个 whoami 后端都监听各自容器内的 `8080`，不向主机发布。浏览器直接打开 `127.0.0.1:18080` 得到 404 很正常，接下来会给请求指定正确的 Host。浏览器支持本地通配域名时也可打开 [shop.localhost](http://shop.localhost:18080/api/orders)。
 
@@ -72,5 +73,6 @@ make k8s-down   # 如果创建过 kind 实验集群，单独清理
 | kind / Kubernetes | [v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) / v1.35.8 |
 | Helm / Traefik Chart | [v3.22.2](https://github.com/helm/helm/releases/tag/v3.22.2) / [43.4.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v43.4.0) |
 | Gateway API 标准通道 | [v1.7.0](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.7.0) |
+| Python（仅实验 09 辅助服务） | `python:3.13-alpine` |
 
 首次使用可查 [Docker Compose 安装说明](https://docs.docker.com/compose/install/)、[Compose 合并规则](https://docs.docker.com/reference/compose-file/merge/) 和 [Docker 端口发布](https://docs.docker.com/engine/network/port-publishing/)。

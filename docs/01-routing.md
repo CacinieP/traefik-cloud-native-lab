@@ -39,6 +39,18 @@ curl --noproxy '*' -i -H 'Host: shop.localhost' \
 
 在 [Dashboard](http://127.0.0.1:18081/dashboard/) 的 HTTP Routers 中查找 `api@file`。后缀 `@file` 表示路由来自文件。再用 `make logs` 验证 `RouterName` 和 `ServiceName`。Dashboard 地址末尾的斜杠要保留。
 
+运行 `make test` 后，一次 CI 实测输出如下：
+
+```text
+✓ 默认后端、路径改写、查询参数、响应头、预览与大小写
+✓ 错误域名、路径边界与管理面隔离
+  /split 共 50 次，blue 40，green 10
+✓ 两个版本均收到流量，分布符合预期
+✓ TLS 证书、SNI 与 HTTPS 转发
+✓ 限流与 Retry-After
+✓ 健康检查、Dashboard、路由状态与指标端点
+```
+
 ## 做三个边界测试
 
 ```bash

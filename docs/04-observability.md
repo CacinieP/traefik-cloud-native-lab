@@ -26,6 +26,28 @@ make logs
 
 [演练脚本](../scripts/drill.sh) 暂停当前实验的 green 容器。它先确认默认请求仍能命中 blue，然后检查带预览头的请求是否返回 502 或 504，最后启动 green 并再次验证。脚本正常结束会自动恢复。若被强制终止，执行 `make up && make test`。
 
+一次 CI 实测的 `make drill` 与 `make logs` 输出如下（时间列因机器负载会有波动）：
+
+```text
+1. 检查绿版初始状态
+Name: green
+2. 同一路径，默认请求仍成功
+Name: blue
+3. 预览请求命中路由，但上游不可达，HTTP 502
+启动 green 并等待请求恢复……
+Name: green
+4. 绿版已恢复。用 make logs 对比这几次请求。
+CLIENT ORIGIN       ms  ROUTER                    SERVICE          PATH
+   200    200     0.52  websecure-preview@file    green@file       /api/orders
+   200    200     0.51  limited@file              blue@file        /limited
+   429      0     0.06  limited@file              -                /limited
+   200    200     0.66  preview@file              green@file       /api/orders
+   200    200     0.63  preview@file              green@file       /api/orders
+   200    200     0.67  api@file                  blue@file        /api/orders
+   502    502    10.34  preview@file              green@file       /api/orders
+   200    200     1.30  preview@file              green@file       /api/orders
+```
+
 观察下列几类记录。网关给客户端的状态是 `DownstreamStatus`，上游转发过程记录在 `OriginStatus`，打印工具把纳秒换算为毫秒。
 
 | 客户端 | Origin | Router | Service | 下一步检查 |
