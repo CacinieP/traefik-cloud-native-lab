@@ -309,8 +309,8 @@ function predict({mode, host, path, preview, scheme}) {
       cmd:"for i in $(seq 1 20); do\n  "+cmd.replace("-siS","-sS")+" | grep '^Name:'\ndone | sort | uniq -c"};
   } else if (key === "/limited" && !k8s) {
     return {...result, status:"200 → 429", tone:"red", steps:[entry,route+"limited","RateLimit","首次 blue"],
-      summary:"立即重试会触发限流", reason:"假设令牌桶起初是满的。首个请求占用唯一令牌，第二个请求被中间件拦下。等待约 5 秒再试。",
-      label:"令牌补充速率", detail:"1 / 5 s",
+      summary:"立即重试会触发限流", reason:"假设令牌桶起初是满的。首个请求占用唯一令牌，第二个请求被中间件拦下。等待约 1 秒再试。",
+      label:"令牌补充速率", detail:"1 / 1 s",
       cmd:"for i in 1 2; do\n  "+cmd+" | head -n 1\ndone"};
   } else if (key === "/") {
     return result;

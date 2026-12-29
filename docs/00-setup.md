@@ -11,7 +11,7 @@
 | 基础实验 | Docker Engine 或 Docker Desktop、Compose v2.24.4+、GNU Make、Bash、curl、OpenSSL、tar |
 | 自动验证与日志 | Python 3.9+，仅标准库 |
 | Kubernetes | 另装 kind、kubectl、Helm 和 shasum，参考 [05](05-gateway-api.md) |
-| 贡献代码 | `make check` 还需要 Git、Node.js 20+ 与 kubectl。它不会启动容器或创建集群 |
+| 贡献代码 | `make check` 还需要 Git、Node.js 20+、shellcheck 与 kubectl。它不会启动容器或创建集群 |
 
 在 macOS 或 Linux 终端运行。Windows 使用 WSL2 的 Linux 终端和 Docker Desktop 的 WSL 集成。请使用本机 Docker 上下文，首次启动需要从 Docker Hub 拉镜像。
 

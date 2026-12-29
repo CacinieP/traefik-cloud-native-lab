@@ -48,7 +48,7 @@ http:
     slow-down:
       rateLimit:
         average: 1
-        period: 5s
+        period: 1s
         burst: 1
 
   services:

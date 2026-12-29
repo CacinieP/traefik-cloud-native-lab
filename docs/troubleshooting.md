@@ -22,7 +22,7 @@ make logs
 | `!override` 无法解析 | `docker compose version` | 使用支持该合并标签的 Compose v2.24.4+ |
 | 连接被拒绝 | `scripts/compose.sh ps`、`scripts/compose.sh logs --tail 40 traefik` | 检查容器、端口映射和启动配置语法 |
 | `/ping` 返回 200，业务返回 404 | Host、入口、大小写、路径边界 | 用上面的基准请求对照 [路由表](../labs/compose/dynamic/routes.yaml) |
-| 返回 429 | `Retry-After`、`RouterName` | `/limited` 是限流实验。等待约 5 秒后重试 |
+| 返回 429 | `Retry-After`、`RouterName` | `/limited` 是限流实验。等待约 1 秒后重试 |
 | 返回 502 或 504 | `make logs` 中的 Service、后端进程和端口 | `make up` 启动之前停掉的服务。客户端能连接网关不代表网关能连接后端 |
 | TLS 握手失败 | URL 域名、SNI、证书有效期 | 使用 [03 的完整命令](03-tls.md)，检查 `.lab/tls/shop.crt`，别用 `-k` 隐藏原因 |
 | 修改 YAML 后行为没变 | 哪个文件、文件模式、日志中的解析错误 | 动态配置用 `make sync`，等几秒。启动配置或删除复制的文件需 `make down && make up` |
