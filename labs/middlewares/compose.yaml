@@ -14,7 +14,7 @@ services:
     command: ["--name=protected"]
 
   helper:
-    image: python:3.13-alpine
+    image: python:3.15-alpine
     user: "65532:65532"
     read_only: true
     cap_drop: [ALL]
